@@ -12,7 +12,7 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
-      - ./postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
 
   minio:
     image: minio/minio:latest
@@ -25,8 +25,8 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     volumes:
-      - ./minio_data:/data
-    command: server /data --console-address ":${MINIO_CONSOLE_PORT}"\
+      - minio_data:/data
+    command: server /data --console-address ":${MINIO_CONSOLE_PORT}"
 
   kc-db:
     image: postgres:16
@@ -37,11 +37,11 @@ services:
     ports:
       - '${KC_DB_PORT}:5432'
     volumes:
-      - ./keycloak_postgres_data:/var/lib/postgresql/data
+      - kc_postgres_data:/var/lib/postgresql/data
 
   kc:
     image: quay.io/keycloak/keycloak:26.4
-    command: start-dev
+    command: start-dev --import-realm
     environment:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
@@ -55,3 +55,10 @@ services:
       - '${KEYCLOAK_PORT}:8080'
     depends_on:
       - kc-db
+    volumes:
+      - ./kc/realm-export.json:/opt/keycloak/data/import/realm-export.json
+
+volumes:
+  postgres_data:
+  minio_data:
+  kc_postgres_data:
