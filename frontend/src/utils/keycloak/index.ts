@@ -33,6 +33,10 @@ export function getUserEmail(): string | undefined {
     return undefined;
 }
 
+export function logout(): void {
+    keycloak.logout();
+}
+
 function setupTokenRefresh() {
     setInterval(() => {
         keycloak.updateToken(70).then(refreshed => {
