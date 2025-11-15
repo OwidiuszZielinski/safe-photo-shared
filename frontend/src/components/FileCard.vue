@@ -51,9 +51,11 @@ const handleCardClick = () => {
   <Card
       class="flex flex-col h-52 cursor-pointer transition-all duration-300 overflow-hidden group hover:shadow-xl pt-0 relative"
       :class="{ 'ring-2 ring-blue-500 ring-offset-2 ring-offset-white': selected }"
-      @click="handleCardClick"
   >
-    <div class="w-full h-28 bg-gray-100 overflow-hidden flex-shrink-0 relative">
+    <div 
+        class="w-full h-28 bg-gray-100 overflow-hidden flex-shrink-0 relative cursor-pointer"
+        @click.stop="handlePreviewClick"
+    >
       <img
           :src="props.url"
           :alt="props.name"
@@ -66,7 +68,6 @@ const handleCardClick = () => {
       >
         <div
             class="p-2 bg-white/80 backdrop-blur-sm rounded-full text-gray-800 hover:bg-white transition-colors duration-200 shadow-md"
-            @click.stop="handlePreviewClick"
             title="Podgląd (Fullscreen)"
         >
           <Fullscreen class="w-5 h-5"/>
@@ -74,7 +75,10 @@ const handleCardClick = () => {
       </div>
     </div>
 
-    <CardHeader class="flex-shrink-0 p-3 pb-0">
+    <CardHeader 
+        class="flex-shrink-0 p-3 pb-0"
+        @click.stop="handleCardClick"
+    >
       <div class="flex items-start justify-between gap-2 min-w-0">
         <div class="flex flex-col min-w-0 overflow-hidden">
           <CardTitle class="text-xs font-semibold truncate text-gray-800" :title="props.name">

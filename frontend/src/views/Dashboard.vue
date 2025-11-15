@@ -181,6 +181,22 @@ const handlePreviewSelected = (id: string, url: string, name: string) => {
   showPreviewDialog.value = true;
 };
 
+const handlePreviewDownload = () => {
+  if (!previewItem.value) return;
+  
+  const fileToDownload = images.value.find(f => f.id === previewItem.value!.id);
+  if (fileToDownload) {
+    const file: File = {
+      id: fileToDownload.id,
+      name: typeof fileToDownload.title === 'string' ? fileToDownload.title : fileToDownload.file.fileName,
+      info: '',
+      url: fileToDownload.file.presignedUrl,
+      owner: fileToDownload.ownerEmail
+    };
+    downloadFile(file);
+  }
+};
+
 const handleAction = async (fileId: string, action: string) => {
   switch (action) {
     case 'download':
@@ -291,7 +307,7 @@ const handleDeleteSelected = async () => {
         :photo-url="previewItem?.url || ''"
         :photo-title="previewItem?.name || 'Podgląd zdjęcia'"
         @close="showPreviewDialog = false; previewItem = null"
-        @download="() => { if (previewItem) { const fileToDownload = images.value.find(f => f.id === previewItem.id); if (fileToDownload) { const file: File = { id: fileToDownload.id, name: typeof fileToDownload.title === 'string' ? fileToDownload.title : fileToDownload.file.fileName, info: '', url: fileToDownload.file.presignedUrl, owner: fileToDownload.ownerEmail }; downloadFile(file); } } }"
+        @download="handlePreviewDownload"
     />
   </div>
 </template>
