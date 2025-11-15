@@ -13,11 +13,11 @@ const props = defineProps<{
 
 const emit = defineEmits(['confirm', 'cancel']);
 
-const confirmLogout = () => {
+const confirm = () => {
   emit('confirm');
 };
 
-const cancelLogout = () => {
+const cancel = () => {
   emit('cancel');
 };
 </script>
@@ -26,13 +26,13 @@ const cancelLogout = () => {
   <div
       v-if="isVisible"
       class="fixed inset-0 bg-black/50 bg-opacity-50 flex items-center justify-center z-50"
-      @click.self="cancelLogout"
+      @click.self="cancel"
   >
     <Card class="w-full max-w-sm mx-4">
       <CardHeader>
         <div class="flex items-center justify-between">
           <CardTitle>{{ title }}</CardTitle>
-          <Button variant="ghost" size="icon" @click="cancelLogout">
+          <Button variant="ghost" size="icon" @click="cancel">
             <X class="h-4 w-4" />
           </Button>
         </div>
@@ -42,10 +42,10 @@ const cancelLogout = () => {
       </CardHeader>
       <CardContent class="space-y-4">
         <div class="flex justify-end gap-2">
-          <Button variant="outline" @click="cancelLogout">
+          <Button variant="outline" @click="cancel">
             Anuluj
           </Button>
-          <Button @click="confirmLogout">
+          <Button @click="confirm">
             <LogOut class="mr-2 h-4 w-4" />
             {{ confirmText }}
           </Button>
