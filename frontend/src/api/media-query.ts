@@ -65,7 +65,7 @@ const mediaQueryControllerGetSharedByMe = (
     },
       options);
     }
-  return {mediaQueryControllerGetMedia: mediaQueryControllerGetMedia,mediaQueryControllerGetMyMedia,mediaQueryControllerGetSharedWithMe,mediaQueryControllerGetSharedByMe}};
+  return {mediaQueryControllerGetMedia,mediaQueryControllerGetMyMedia,mediaQueryControllerGetSharedWithMe,mediaQueryControllerGetSharedByMe}};
 export type MediaQueryControllerGetMediaResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMediaQuery>['mediaQueryControllerGetMedia']>>>
 export type MediaQueryControllerGetMyMediaResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMediaQuery>['mediaQueryControllerGetMyMedia']>>>
 export type MediaQueryControllerGetSharedWithMeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMediaQuery>['mediaQueryControllerGetSharedWithMe']>>>

@@ -38,7 +38,8 @@ interface PreviewFileItem {
 }
 
 const { mediaLibraryControllerUploadMultiple,
-        mediaLibraryControllerDeleteMediaItem } = getMediaLibrary();
+        mediaLibraryControllerDeleteMediaItem,
+        mediaLibraryControllerShareMediaItem} = getMediaLibrary();
 const { mediaQueryControllerGetMyMedia,
         mediaQueryControllerGetSharedWithMe,
         mediaQueryControllerGetSharedByMe} = getMediaQuery();
@@ -69,9 +70,9 @@ const filterImages = (images: MediaQueryResponseDto[]) => {
   const searchLower = debouncedSearch.value.toLowerCase().trim();
   return images.filter(img => {
     const title = String(img.title || "").toLowerCase();
-    const fileName = String(img.file?.fileName || "").toLowerCase();
+    const ownerEmail = String(img.ownerEmail || "").toLowerCase();
 
-    return title.includes(searchLower) || fileName.includes(searchLower);
+    return title.includes(searchLower) || ownerEmail.includes(searchLower);
   });
 };
 
@@ -155,7 +156,7 @@ const handleUpload = async () => {
 
     await mediaLibraryControllerUploadMultiple(requestBody)
 
-    toast.success("Zapisano plik/i")
+    toast.success("Zapisano")
     showUploadDialog.value = false
     uploadFiles.value = null
     await fetchMyMediaItems();
@@ -177,7 +178,7 @@ const deleteMediaItem = async (id: string) => {
     imagesSharedWithMe.value = imagesSharedWithMe.value.filter(f => f.id !== id);
     imagesSharedByMe.value = imagesSharedByMe.value.filter(f => f.id !== id);
     selectedFiles.value.delete(id);
-    toast.success("Usunięto plik")
+    toast.success("Usunięto")
   } catch (error) {
     console.error(`Failed to delete media item ${id}:`, error);
   }
@@ -195,6 +196,7 @@ const downloadFile = async (fileItem: File) => {
     link.click()
     document.body.removeChild(link)
     window.URL.revokeObjectURL(blobUrl)
+    toast.success("Pobrano")
   } catch (error) {
     console.error('Błąd podczas pobierania pliku:', error)
     window.open(fileItem.url, '_blank')
@@ -226,8 +228,9 @@ const handleGridAction = (id: string, action: 'download' | 'delete' | 'share') =
       handleAction(id, 'delete');
       break;
     case 'share':
-      console.log(`Sharing file ID: ${id}`);
-      toast.success("Udostępniono plik")
+      selectedFiles.value.clear();
+      selectedFiles.value.add(id);
+      handleShareSelected();
       break;
   }
 }
@@ -282,8 +285,47 @@ const handleAction = async (fileId: string, action: string) => {
   }
 }
 
-const handleShareConfirm = () => {
-  showShareDialog.value = false;
+const shareMediaItem = async (id: string, targetUserEmail: string) => {
+  try {
+    const payload: ShareMediaItemRequestBody = {
+      sharedWithUserEmail: targetUserEmail
+    };
+
+    await mediaLibraryControllerShareMediaItem(id, payload);
+
+    toast.success(`Udostępniono plik ${id} dla ${targetUserEmail}`);
+  } catch (error) {
+    console.error(`Failed to share media item ${id}:`, error);
+    toast.error(`Błąd udostępniania pliku: ${id}.`);
+    throw error;
+  }
+};
+
+const handleShareConfirm = async (targetUserEmail: string) => {
+  if (!targetUserEmail || !targetUserEmail.trim()) {
+    toast.error("Proszę podać adres email użytkownika.");
+    return;
+  }
+
+  const idsToShare = Array.from(selectedFiles.value);
+
+  if (idsToShare.length === 0) {
+    toast.error("Nie wybrano plików do udostępnienia");
+    showShareDialog.value = false;
+    return;
+  }
+  const sharePromises = idsToShare.map(id => shareMediaItem(id, targetUserEmail));
+
+  try {
+    await Promise.all(sharePromises);
+    toast.success(`Pomyślnie udostępniono ${idsToShare.length} plików.`);
+    await fetchMediaItemsSharedByMe();
+
+  } catch (error) {
+  } finally {
+    showShareDialog.value = false;
+    selectedFiles.value.clear();
+  }
 };
 
 const handleShareSelected = () => {

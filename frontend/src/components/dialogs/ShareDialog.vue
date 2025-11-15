@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, defineProps, defineEmits } from 'vue';
+import { ref, computed, defineProps, defineEmits, watch } from 'vue';
 import { X, Share2 } from 'lucide-vue-next';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {getUserEmail} from "@/utils/keycloak";
 
 const props = defineProps<{
   isVisible: boolean;
@@ -13,6 +14,7 @@ const props = defineProps<{
 const emit = defineEmits(['confirm', 'cancel']);
 
 const shareUserEmail = ref('');
+const errorMessage = ref('');
 
 const shareDescription = computed(() => {
   const count = props.selectedCount;
@@ -22,15 +24,37 @@ const shareDescription = computed(() => {
 
 const cancelShare = () => {
   shareUserEmail.value = '';
+  errorMessage.value = '';
   emit('cancel');
 };
 
 const confirmShare = () => {
-  if (shareUserEmail.value.trim()) {
-    emit('confirm', shareUserEmail.value.trim());
-    shareUserEmail.value = '';
+  const email = shareUserEmail.value.trim();
+  errorMessage.value = '';
+
+  if (!email) {
+    return;
   }
+
+  if (email === getUserEmail()) {
+    errorMessage.value = 'Nie możesz udostępnić plików samemu sobie.';
+    return;
+  }
+
+  if (!email.includes('@') || !email.includes('.')) {
+    errorMessage.value = 'Wprowadź prawidłowy adres email.';
+    return;
+  }
+
+  emit('confirm', email);
+  shareUserEmail.value = '';
 };
+
+watch(shareUserEmail, () => {
+  if (errorMessage.value) {
+    errorMessage.value = '';
+  }
+});
 </script>
 
 <template>
@@ -62,9 +86,15 @@ const confirmShare = () => {
               type="email"
               placeholder="Wpisz email użytkownika"
               class="w-full"
+              :class="{ 'border-red-500': errorMessage }"
               @keyup.enter="confirmShare"
           />
-          <p class="mt-2 text-xs text-gray-500">
+
+          <p v-if="errorMessage" class="mt-2 text-sm text-red-500">
+            {{ errorMessage }}
+          </p>
+
+          <p v-else class="mt-2 text-xs text-gray-500">
             Wpisz adres email użytkownika, któremu chcesz udostępnić zdjęcia
           </p>
         </div>

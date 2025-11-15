@@ -43,7 +43,9 @@ const handleOptionClick = (action: 'download' | 'delete' | 'share') => {
 }
 
 const handleCardClick = () => {
-  emit('select', !props.selected)
+  if (props.isOwner) {
+    emit('select', !props.selected)
+  }
 }
 </script>
 
@@ -99,7 +101,7 @@ const handleCardClick = () => {
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end">
-            <DropdownMenuItem @click="handleOptionClick('share')">
+            <DropdownMenuItem v-if="isOwner" @click="handleOptionClick('share')">
               <Share2 class="mr-2 h-4 w-4" />
               <span>Udostępnij</span>
             </DropdownMenuItem>
@@ -110,6 +112,7 @@ const handleCardClick = () => {
             </DropdownMenuItem>
 
             <DropdownMenuItem
+                v-if="isOwner"
                 @click="handleOptionClick('delete')"
                 class="text-red-600 focus:text-white focus:bg-red-600"
             >
