@@ -30,7 +30,7 @@ const localSearchQuery = computed({
             v-model="localSearchQuery"
             id="search"
             type="text"
-            placeholder="Szukaj na dysku"
+            placeholder="Szukaj..."
             class="pl-10"
         />
         <span class="absolute start-0 inset-y-0 flex items-center justify-center px-2">
@@ -42,7 +42,7 @@ const localSearchQuery = computed({
         <span class="text-md font-semibold text-gray-600 mr-2 hidden sm:block">
             {{ props.userEmail }}
         </span>
-        <div class="hover:bg-slate-100 p-2 rounded-full transition-all duration-300 text-red-600 cursor-pointer"
+        <div class="hover:bg-slate-100 p-2 rounded-full transition-all duration-500 text-red-600 cursor-pointer"
              @click="emit('logout')">
           <LogOut
               class="h-5 w-5"

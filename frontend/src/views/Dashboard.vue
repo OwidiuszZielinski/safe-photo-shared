@@ -61,6 +61,24 @@ const selectedCount = computed(() => selectedFiles.value.size);
 
 const contentPaddingTop = computed(() => hasSelection.value ? 'pt-[150px]' : 'pt-[90px]');
 
+const filterImages = (images: MediaQueryResponseDto[]) => {
+  if (!debouncedSearch.value.trim()) {
+    return images;
+  }
+
+  const searchLower = debouncedSearch.value.toLowerCase().trim();
+  return images.filter(img => {
+    const title = String(img.title || "").toLowerCase();
+    const fileName = String(img.file?.fileName || "").toLowerCase();
+
+    return title.includes(searchLower) || fileName.includes(searchLower);
+  });
+};
+
+const filteredMyImages = computed(() => filterImages(myImages.value));
+const filteredImagesSharedWithMe = computed(() => filterImages(imagesSharedWithMe.value));
+const filteredImagesSharedByMe = computed(() => filterImages(imagesSharedByMe.value));
+
 const toggleFileSelection = (id: string, selected: boolean) => {
   if (selected) {
     selectedFiles.value.add(id);
@@ -73,7 +91,9 @@ const selectAll = () => {
   if (hasSelection.value) {
     selectedFiles.value.clear();
   } else {
-    images.value.forEach(img => selectedFiles.value.add(img.id));
+    filteredMyImages.value.forEach(img => selectedFiles.value.add(img.id));
+    filteredImagesSharedWithMe.value.forEach(img => selectedFiles.value.add(img.id));
+    filteredImagesSharedByMe.value.forEach(img => selectedFiles.value.add(img.id));
   }
 };
 
@@ -153,7 +173,9 @@ const handleUpload = async () => {
 const deleteMediaItem = async (id: string) => {
   try {
     await mediaLibraryControllerDeleteMediaItem(id);
-    images.value = images.value.filter(f => f.id !== id);
+    myImages.value = myImages.value.filter(f => f.id !== id);
+    imagesSharedWithMe.value = imagesSharedWithMe.value.filter(f => f.id !== id);
+    imagesSharedByMe.value = imagesSharedByMe.value.filter(f => f.id !== id);
     selectedFiles.value.delete(id);
     toast.success("Usunięto plik")
   } catch (error) {
@@ -179,10 +201,16 @@ const downloadFile = async (fileItem: File) => {
   }
 }
 
+const findImageById = (id: string): MediaQueryResponseDto | undefined => {
+  return myImages.value.find(f => f.id === id) ||
+         imagesSharedWithMe.value.find(f => f.id === id) ||
+         imagesSharedByMe.value.find(f => f.id === id);
+};
+
 const handleGridAction = (id: string, action: 'download' | 'delete' | 'share') => {
   switch (action) {
     case 'download':
-      const fileToDownload = images.value.find(f => f.id === id);
+      const fileToDownload = findImageById(id);
       if (fileToDownload) {
         const file: File = {
           id: fileToDownload.id,
@@ -216,7 +244,7 @@ const handlePreviewSelected = (id: string, url: string, name: string) => {
 const handlePreviewDownload = () => {
   if (!previewItem.value) return;
   
-  const fileToDownload = images.value.find(f => f.id === previewItem.value!.id);
+  const fileToDownload = findImageById(previewItem.value.id);
   if (fileToDownload) {
     const file: File = {
       id: fileToDownload.id,
@@ -232,7 +260,7 @@ const handlePreviewDownload = () => {
 const handleAction = async (fileId: string, action: string) => {
   switch (action) {
     case 'download':
-      const fileToDownload = images.value.find(f => f.id === fileId)
+      const fileToDownload = findImageById(fileId)
       if (fileToDownload) {
         const file: File = {
           id: fileToDownload.id,
@@ -287,10 +315,10 @@ const handleDeleteSelected = async () => {
 
     <div class="flex flex-col gap-5" :class="['px-6 pb-6 transition-all duration-500', contentPaddingTop]">
       <MediaGrid
-          :files="myImages"
+          :files="filteredMyImages"
           :selected-file-ids="selectedFiles"
           title="Moje zdjęcia"
-          :is-loading="isImagesSharedByMeLoading"
+          :is-loading="isMyImagesLoading"
           @select="toggleFileSelection"
           @download="handleGridAction($event, 'download')"
           @delete="handleGridAction($event, 'delete')"
@@ -301,7 +329,7 @@ const handleDeleteSelected = async () => {
       <Separator />
 
       <MediaGrid
-          :files="imagesSharedWithMe"
+          :files="filteredImagesSharedWithMe"
           :selected-file-ids="selectedFiles"
           title="Zdjęcia udostępnione dla mnie"
           :is-loading="isImagesSharedWithMeLoading"
@@ -315,7 +343,7 @@ const handleDeleteSelected = async () => {
       <Separator />
 
       <MediaGrid
-          :files="imagesSharedByMe"
+          :files="filteredImagesSharedByMe"
           :selected-file-ids="selectedFiles"
           title="Zdjęcia udostępnione przeze mnie"
           :is-loading="isImagesSharedByMeLoading"
