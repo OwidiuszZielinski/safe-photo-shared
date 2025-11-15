@@ -30,7 +30,58 @@ export class MediaQueryService {
   ) {}
 
   async getMediaForUser(userId: string): Promise<MediaQueryResult[]> {
-    const ownedMedia = await this.entityManager
+    const ownedMedia = await this.getOwnedMediaRaw(userId);
+    const sharedMedia = await this.getSharedWithMeRaw(userId);
+
+    const allMedia = [...ownedMedia, ...sharedMedia];
+
+    return await this.attachPresignedUrls(allMedia);
+  }
+
+  async getOwnedMedia(userId: string): Promise<MediaQueryResult[]> {
+    const ownedMedia = await this.getOwnedMediaRaw(userId);
+    return await this.attachPresignedUrls(ownedMedia);
+  }
+
+  async getSharedWithMe(userId: string): Promise<MediaQueryResult[]> {
+    const sharedMedia = await this.getSharedWithMeRaw(userId);
+    return await this.attachPresignedUrls(sharedMedia);
+  }
+
+  async getSharedByMe(userId: string): Promise<MediaQueryResult[]> {
+    const sharedByMe = await this.entityManager
+      .createQueryBuilder(SharedMediaItemEntity, 'shared')
+      .innerJoin(
+        MediaLibraryItemEntity,
+        'media',
+        'media.id = shared.mediaItemId',
+      )
+      .leftJoin('media.file', 'file')
+      .where('media.userId = :userId', { userId })
+      .andWhere('media.status = :status', { status: MediaItemStatus.ACTIVE })
+      .andWhere('(shared.expiresAt IS NULL OR shared.expiresAt > :now)', {
+        now: new Date(),
+      })
+      .select([
+        'media.id as id',
+        'media.title as title',
+        'true as "isOwner"',
+        'media.userEmail as "ownerEmail"',
+        'file.id as "fileId"',
+        'file.key as "fileKey"',
+        'file.name as "fileName"',
+        'file.mimetype as "fileMimetype"',
+        'file.size as "fileSize"',
+      ])
+      .getRawMany<Omit<MediaQueryResult, 'presignedUrl'>>();
+
+    return await this.attachPresignedUrls(sharedByMe);
+  }
+
+  private async getOwnedMediaRaw(
+    userId: string,
+  ): Promise<Omit<MediaQueryResult, 'presignedUrl'>[]> {
+    return await this.entityManager
       .createQueryBuilder(MediaLibraryItemEntity, 'media')
       .leftJoin('media.file', 'file')
       .where('media.userId = :userId', { userId })
@@ -47,8 +98,12 @@ export class MediaQueryService {
         'file.size as "fileSize"',
       ])
       .getRawMany<Omit<MediaQueryResult, 'presignedUrl'>>();
+  }
 
-    const sharedMedia = await this.entityManager
+  private async getSharedWithMeRaw(
+    userId: string,
+  ): Promise<Omit<MediaQueryResult, 'presignedUrl'>[]> {
+    return await this.entityManager
       .createQueryBuilder(SharedMediaItemEntity, 'shared')
       .innerJoin(
         MediaLibraryItemEntity,
@@ -73,11 +128,13 @@ export class MediaQueryService {
         'file.size as "fileSize"',
       ])
       .getRawMany<Omit<MediaQueryResult, 'presignedUrl'>>();
+  }
 
-    const allMedia = [...ownedMedia, ...sharedMedia];
-
+  private async attachPresignedUrls(
+    mediaItems: Omit<MediaQueryResult, 'presignedUrl'>[],
+  ): Promise<MediaQueryResult[]> {
     return await Promise.all(
-      allMedia.map(async (media) => ({
+      mediaItems.map(async (media) => ({
         ...media,
         presignedUrl: await this.objectStorage.getPresignedUrl(
           media.fileKey,
