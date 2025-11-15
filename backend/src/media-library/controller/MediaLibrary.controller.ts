@@ -153,9 +153,8 @@ export class MediaLibraryController {
     @Param('id') id: string,
     @Body() dto: ShareMediaItemDto,
   ): Promise<SharedMediaItemResponseDto> {
-    const sharedItem = await this.mediaLibraryService.shareMediaItem(user, {
-      mediaItemId: id,
-      sharedWithUserId: dto.sharedWithUserId,
+    const sharedItem = await this.mediaLibraryService.shareMediaItem(user, id, {
+      sharedWithUserEmail: dto.sharedWithUserEmail,
       expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : undefined,
     });
     return new SharedMediaItemResponseDto(sharedItem);

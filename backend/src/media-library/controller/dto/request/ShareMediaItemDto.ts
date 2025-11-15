@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsUUID, IsOptional, IsDateString } from 'class-validator';
+import { IsUUID, IsOptional, IsDateString, IsEmail } from 'class-validator';
 
 export class ShareMediaItemDto {
   @ApiProperty({
@@ -10,11 +10,11 @@ export class ShareMediaItemDto {
   mediaItemId: string;
 
   @ApiProperty({
-    description: 'ID of the user to share with',
-    example: '123e4567-e89b-12d3-a456-426614174001',
+    description: 'Email of the user to share with',
+    example: 'ippe@example.com',
   })
-  @IsUUID()
-  sharedWithUserId: string;
+  @IsEmail()
+  sharedWithUserEmail: string;
 
   @ApiPropertyOptional({
     description: 'Optional expiration date for the share',

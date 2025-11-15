@@ -5,10 +5,14 @@ import { KeycloakSSOClient } from '@iam/infrastructure/sso/keycloak/KeycloakSSOC
 import { InMemorySSOClient } from '@iam/infrastructure/sso/in-memory/InMemorySSOClient';
 import { JwtGuard } from '@iam/infrastructure/http/guards/JWT.guard';
 import { IamController } from './controller/Iam.controller';
+import { UserRepository } from './application/ports/UserRepository.port';
+import { PostgresUserRepository } from './infrastructure/repositories/postgres/PostgresUserRepository';
+import { DatabaseModule } from '@common/persistance/infrastructure/postgres/database.module';
+import { UserEntity } from './infrastructure/repositories/postgres/entities/User.entity';
 
 @Module({
   controllers: [IamController],
-  imports: [ConfigModule],
+  imports: [ConfigModule, DatabaseModule.forFeature([UserEntity])],
   providers: [
     {
       provide: SSOClient,
@@ -27,8 +31,9 @@ import { IamController } from './controller/Iam.controller';
       inject: [ConfigService],
     },
     JwtGuard,
+    { provide: UserRepository, useClass: PostgresUserRepository },
   ],
-  exports: [SSOClient, JwtGuard],
+  exports: [SSOClient, JwtGuard, UserRepository],
 })
 @Global()
 export class IamModule {}
