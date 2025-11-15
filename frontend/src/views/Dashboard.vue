@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import {Search, Upload, X, Share2, ImageIcon, CheckSquare, MoreVertical, Download, Trash2} from "lucide-vue-next"
+import { ref, computed, watch } from 'vue'
+import {Search, Upload, X, Share2, ImageIcon, CheckSquare} from "lucide-vue-next"
 import { Input } from "@/components/ui/input"
-import { User, LogOut } from "lucide-vue-next"
+import { LogOut } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import FileCard from "@/components/FileCard.vue";
-import {getUserEmail, logout} from "@/utils/keycloak";
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
+import {getUserEmail, keycloak} from "@/utils/keycloak";
+import ConfirmDialog from "@/components/dialogs/ConfirmDialog.vue";
+import ShareDialog from "@/components/dialogs/ShareDialog.vue";
+import PaginationComponent from "@/components/PaginationComponent.vue";
 
 interface File {
   id: number
@@ -113,33 +115,46 @@ const sharedForUser = ref<File[]>([
 
 const selectedFiles = ref<Set<number>>(new Set())
 const showUploadDialog = ref(false)
+const showLogoutConfirmationDialog = ref(false)
+const showDeleteConfirmationDialog = ref(false)
 const showShareDialog = ref(false)
 const uploadFiles = ref<FileList | null>(null)
 const searchQuery = ref('')
+const debouncedSearch = ref('')
 const shareUserEmail = ref('')
+
+let debounceTimer: number | null = null
+
+watch(searchQuery, (value) => {
+  if (debounceTimer) clearTimeout(debounceTimer)
+
+  debounceTimer = window.setTimeout(() => {
+    debouncedSearch.value = value
+  }, 300)
+})
 
 const selectedCount = computed(() => selectedFiles.value.size)
 const hasSelection = computed(() => selectedCount.value > 0)
 
 const filteredFiles = computed(() => {
-  if (!searchQuery.value) return files.value
-  const query = searchQuery.value.toLowerCase()
+  if (!debouncedSearch.value) return files.value
+  const query = debouncedSearch.value.toLowerCase()
   return files.value.filter(file => 
     file.name.toLowerCase().includes(query)
   )
 })
 
 const filteredShared = computed(() => {
-  if (!searchQuery.value) return shared.value
-  const query = searchQuery.value.toLowerCase()
+  if (!debouncedSearch.value) return shared.value
+  const query = debouncedSearch.value.toLowerCase()
   return shared.value.filter(file => 
     file.name.toLowerCase().includes(query)
   )
 })
 
 const filteredSharedForUser = computed(() => {
-  if (!searchQuery.value) return sharedForUser.value
-  const query = searchQuery.value.toLowerCase()
+  if (!debouncedSearch.value) return sharedForUser.value
+  const query = debouncedSearch.value.toLowerCase()
   return sharedForUser.value.filter(file => 
     file.name.toLowerCase().includes(query)
   )
@@ -155,10 +170,8 @@ const toggleFileSelection = (fileId: number, selected: boolean) => {
 
 const selectAll = () => {
   if (selectedFiles.value.size === filteredFiles.value.length) {
-    // Odznacz wszystkie
     selectedFiles.value.clear()
   } else {
-    // Zaznacz wszystkie
     filteredFiles.value.forEach(file => selectedFiles.value.add(file.id))
   }
 }
@@ -194,8 +207,7 @@ const handleUpload = () => {
   files.value.push(...newFiles)
   showUploadDialog.value = false
   uploadFiles.value = null
-  
-  // Reset file input
+
   const fileInput = document.getElementById('file-upload') as HTMLInputElement
   if (fileInput) {
     fileInput.value = ''
@@ -304,55 +316,33 @@ const handleDeleteSelected = () => {
         </div>
 
         <div class="flex gap-2 items-center">
-  <span class="text-sm text-gray-600 mr-2 hidden sm:block">
-    Zalogowano jako : {{ getUserEmail() }}
+  <span class="text-sm font-semibold text-gray-600 mr-2 hidden sm:block">
+    {{ getUserEmail() }}
   </span>
-
-          <DropdownMenu @click.stop>
-            <DropdownMenuTrigger as-child @click.stop>
-              <Button variant="ghost" size="icon" class="h-6 w-6 shrink-0 opacity-70 flex-shrink-0">
-                <LogOut class="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-
-            <DropdownMenuContent align="end">
-
-
-              <DropdownMenuItem
-                  @click=logout()
-                  class="text-red-600 focus:text-red-600"
-              >
-                <Trash2 class="mr-2 h-4 w-4" />
-                <span>Wyloguj</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <LogOut class="h-4 w-4 text-red-600" @click="showLogoutConfirmationDialog = true"/>
         </div>
       </div>
 
-      <!-- Share banner or selection info -->
       <div v-if="hasSelection" class="flex items-center justify-between bg-blue-50 p-4 rounded-lg border border-blue-200">
         <div class="flex items-center gap-4">
-
-          <Button 
-            variant="ghost" 
-            size="sm"
-            @click="selectAll"
-          >
-            <CheckSquare class="mr-2 h-4 w-4" />
-            {{ allSelected ? 'Odznacz wszystkie' : 'Zaznacz wszystkie' }}
-          </Button>
           <span class="text-sm font-medium text-gray-700">
             Wybrano: {{ selectedCount }} {{ selectedCount === 1 ? 'zdjęcie' : 'zdjęć' }}
           </span>
-
+          <Button
+              variant="ghost"
+              size="sm"
+              @click="selectAll"
+          >
+            <CheckSquare class="mr-2 h-4 w-4" />
+            Odznacz wszystkie
+          </Button>
         </div>
 
         <div class="flex gap-2">
           <Button 
             variant="destructive" 
             size="sm"
-            @click="handleDeleteSelected"
+            @click="showDeleteConfirmationDialog = true"
           >
             <X class="mr-2 h-4 w-4" />
             Usuń wybrane
@@ -369,13 +359,19 @@ const handleDeleteSelected = () => {
 
       <div v-else class="bg-gray-50 p-4 rounded-lg border border-gray-200">
         <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
+          <div v-if="uploadFiles && uploadFiles.length > 0" class="bg-gray-50 p-3 rounded-md">
+            <p class="text-sm font-medium mb-2">Wybrane pliki:</p>
+            <ul class="text-sm text-gray-600 space-y-1">
+              <li v-for="(file, index) in Array.from(uploadFiles)" :key="index">
+                • {{ file.name }} ({{ (file.size / 1024 / 1024).toFixed(2) }} MB)
+              </li>
+            </ul>
+          </div>
+          <div v-else class="flex items-center gap-3">
             <ImageIcon class="h-5 w-5 text-gray-400" />
             <p class="text-sm text-gray-600">
               Zaznacz zdjęcia do udostępnienia
             </p>
-          </div>
-          <div class="flex gap-2">
             <Button
                 variant="outline"
                 size="sm"
@@ -384,7 +380,8 @@ const handleDeleteSelected = () => {
               <CheckSquare class="mr-2 h-4 w-4" />
               Zaznacz wszystkie
             </Button>
-
+          </div>
+          <div class="flex gap-2">
             <Button
                 size="sm"
                 @click="showUploadDialog = true"
@@ -398,10 +395,19 @@ const handleDeleteSelected = () => {
     </div>
 
 
-    <div class="p-6">
+    <div class="p-6 mt-4">
       <Separator class="my-4" />
-      <h2 class="text-xl font-semibold mb-4">Zdjęcia</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2">
+      <div class="flex">
+        <h2 class="text-xl font-semibold mb-4">Zdjęcia</h2>
+        <div class="ml-auto">
+          <PaginationComponent
+              v-model="page"
+              :total="120"
+              :items-per-page="10"
+          />
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
         <FileCard
             v-for="file in filteredFiles"
             :key="file.id"
@@ -416,10 +422,10 @@ const handleDeleteSelected = () => {
             @delete="handleAction(file.id, 'delete')"
         />
       </div>
-
       <div v-if="filteredFiles.length === 0" class="text-center py-12 text-gray-500">
         <p>Brak plików do wyświetlenia</p>
       </div>
+
       <Separator class="my-4" />
       <h2 class="text-xl font-semibold mb-4">Udostępione przez Ciebie</h2>
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2">
@@ -458,8 +464,8 @@ const handleDeleteSelected = () => {
     </div>
 
     <div
-      v-if="showUploadDialog" 
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      v-if="showUploadDialog"
+      class="fixed inset-0 bg-black/50 bg-opacity-50 flex items-center justify-center z-50"
       @click.self="showUploadDialog = false"
     >
       <Card class="w-full max-w-md mx-4">
@@ -492,15 +498,6 @@ const handleDeleteSelected = () => {
             </p>
           </div>
 
-          <div v-if="uploadFiles && uploadFiles.length > 0" class="bg-gray-50 p-3 rounded-md">
-            <p class="text-sm font-medium mb-2">Wybrane pliki:</p>
-            <ul class="text-sm text-gray-600 space-y-1">
-              <li v-for="(file, index) in Array.from(uploadFiles)" :key="index">
-                • {{ file.name }} ({{ (file.size / 1024 / 1024).toFixed(2) }} MB)
-              </li>
-            </ul>
-          </div>
-
           <div class="flex justify-end gap-2">
             <Button variant="outline" @click="showUploadDialog = false">
               Anuluj
@@ -514,54 +511,30 @@ const handleDeleteSelected = () => {
       </Card>
     </div>
 
-    <!-- Share Dialog -->
-    <div 
-      v-if="showShareDialog" 
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
-      @click.self="cancelShare"
-    >
-      <Card class="w-full max-w-md mx-4">
-        <CardHeader>
-          <div class="flex items-center justify-between">
-            <CardTitle>Udostępnij zdjęcia</CardTitle>
-            <Button variant="ghost" size="icon" @click="cancelShare">
-              <X class="h-4 w-4" />
-            </Button>
-          </div>
-          <CardDescription>
-            Udostępnij {{ selectedCount }} {{ selectedCount === 1 ? 'zdjęcie' : 'zdjęć' }} użytkownikowi
-          </CardDescription>
-        </CardHeader>
-        <CardContent class="space-y-4">
-          <div>
-            <label for="user-email" class="block text-sm font-medium mb-2">
-              Email użytkownika
-            </label>
-            <Input
-              id="user-email"
-              v-model="shareUserEmail"
-              type="email"
-              placeholder="Wpisz email użytkownika"
-              class="w-full"
-              @keyup.enter="confirmShare"
-            />
-            <p class="mt-2 text-xs text-gray-500">
-              Wpisz adres email użytkownika, któremu chcesz udostępnić zdjęcia
-            </p>
-          </div>
+    <ShareDialog
+        :is-visible="showShareDialog"
+        :selected-count="selectedCount"
+        @confirm="handleShareConfirm"
+        @cancel="showShareDialog = false"
+    />
 
-          <div class="flex justify-end gap-2">
-            <Button variant="outline" @click="cancelShare">
-              Anuluj
-            </Button>
-            <Button @click="confirmShare" :disabled="!shareUserEmail.trim()">
-              <Share2 class="mr-2 h-4 w-4" />
-              Udostępnij
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <ConfirmDialog
+        :is-visible="showLogoutConfirmationDialog"
+        :title="'Potwierdź wylogowanie'"
+        :description="'Czy na pewno chcesz się wylogować?'"
+        :confirm-text="'Wyloguj się'"
+        @confirm="keycloak.logout()"
+        @cancel="showLogoutConfirmationDialog = false"
+    />
+
+    <ConfirmDialog
+        :is-visible="showDeleteConfirmationDialog"
+        :title="'Potwierdź usunięcie zdjęć'"
+        :description="`Czy na pewno chcesz usunąć wybrane ${selectedCount} plików?`"
+        :confirm-text="'Usuń'"
+        @confirm="handleDeleteSelected();showDeleteConfirmationDialog = false"
+        @cancel="showDeleteConfirmationDialog = false"
+    />
   </div>
 </template>
 

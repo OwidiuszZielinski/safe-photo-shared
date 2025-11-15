@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { MoreVertical, Download, Trash2 } from 'lucide-vue-next'
-import { Button } from '@/components/ui/button'
-import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card'
+import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,20 +34,18 @@ const handleCardClick = () => {
 
 <template>
   <Card
-      class="flex flex-col w-64 h-72 cursor-pointer hover:shadow-lg transition-all relative overflow-hidden"
+      class="flex flex-col w-72 h-72 cursor-pointer hover:shadow-lg transition-all overflow-hidden"
       :class="{ 'ring-2 ring-blue-500': selected }"
       @click="handleCardClick"
   >
     <CardHeader class="px-6 pb-2">
       <CardTitle>
         <div class="flex items-center justify-between gap-2 min-w-0">
-          <span class="text-xs text-gray-600 truncate flex-1 min-w-0">{{ props.name }}</span>
-          
+          <span class="text-xs text-gray-600 flex-1 min-w-0">{{ props.name }}</span>
+
           <DropdownMenu @click.stop>
             <DropdownMenuTrigger as-child @click.stop>
-              <Button variant="ghost" size="icon" class="h-6 w-6 shrink-0 opacity-70 flex-shrink-0">
-                <MoreVertical class="h-4 w-4" />
-              </Button>
+              <MoreVertical class="h-4 w-4" />
             </DropdownMenuTrigger>
 
             <DropdownMenuContent align="end">
@@ -79,7 +76,7 @@ const handleCardClick = () => {
         />
       </div>
 
-      <div class="text-xs text-gray-500 truncate px-1 flex-shrink-0">
+      <div class="text-xs text-gray-500 px-1 flex-shrink-0">
         {{ props.info }}
       </div>
 
