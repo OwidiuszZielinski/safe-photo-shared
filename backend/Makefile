@@ -40,3 +40,6 @@ db-migrate-new: | check-name
 
 db-migrate-generate: | check-name
 	@(yarn ${typeorm_cli} -d ${ormconfig} migration:generate ${migrations_out}/$(name))
+
+token:
+	@node ./kc/generate-token.js $(if $(email),--email=$(email))
