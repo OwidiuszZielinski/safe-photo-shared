@@ -1,32 +1,32 @@
 <script setup lang="ts">
 import FileCard from "@/components/FileCard.vue";
-import type { MediaItemResponseDto } from "@/api/client.schemas";
+import type { MediaQueryResponseDto } from "@/api/client.schemas";
 import { Loader2 } from "lucide-vue-next";
 
 const props = defineProps<{
-  files: MediaItemResponseDto[];
-  selectedFileIds: Set<number>;
+  files: MediaQueryResponseDto[];
+  selectedFileIds: Set<string>;
   title: string;
   isLoading: boolean;
 }>();
 
 const emit = defineEmits<{
-  (e: 'select', id: number, selected: boolean): void;
-  (e: 'download', id: number): void;
-  (e: 'delete', id: number): void;
-  (e: 'share', id: number): void;
-  (e: 'preview', id: number, url: string, name: string): void;
+  (e: 'select', id: string, selected: boolean): void;
+  (e: 'download', id: string): void;
+  (e: 'delete', id: string): void;
+  (e: 'share', id: string): void;
+  (e: 'preview', id: string, url: string, name: string): void;
 }>();
 
-const handleCardAction = (id: number, action: 'download' | 'delete' | 'share') => {
+const handleCardAction = (id: string, action: 'download' | 'delete' | 'share') => {
   emit(action, id);
 };
 
-const handlePreviewAction = (id: number, url: string, name: string) => {
+const handlePreviewAction = (id: string, url: string, name: string) => {
   emit('preview', id, url, name);
 };
 
-const toggleSelection = (id: number, selected: boolean) => {
+const toggleSelection = (id: string, selected: boolean) => {
   emit('select', id, selected);
 };
 </script>
@@ -48,9 +48,10 @@ const toggleSelection = (id: number, selected: boolean) => {
           v-for="file in props.files"
           :key="file.id"
           :id="file.id"
-          :name="file.title"
-          :url="file.url"
-          :owner="file.ownerEmail"
+          :name="typeof file.title === 'string' ? file.title : file.file.fileName"
+          :url="file.file.presignedUrl"
+          :owner-email="file.ownerEmail"
+          :is-owner="file.isOwner"
           :selected="props.selectedFileIds.has(file.id)"
 
           @select="(selected) => toggleSelection(file.id, selected)"

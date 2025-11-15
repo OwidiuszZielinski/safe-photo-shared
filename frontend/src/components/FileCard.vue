@@ -8,13 +8,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { getUserEmail } from "@/utils/keycloak";
 
 const props = defineProps<{
-  id: number
+  id: string
   name: string
   url: string
-  owner: string
+  ownerEmail: string
+  isOwner: boolean
   selected?: boolean
 }>()
 
@@ -23,14 +23,14 @@ const emit = defineEmits<{
   delete: []
   share: []
   select: [selected: boolean]
-  preview: [id: number, url: string, name: string]
+  preview: [id: string, url: string, name: string]
 }>()
 
 const fileInfo = computed(() => {
-  if (props.owner === getUserEmail()) {
-    return 'Mój plik';
+  if (props.isOwner) {
+    return 'Udostępnione przez Ciebie';
   } else {
-    return `Udostępnione przez ${props.owner}`;
+    return `Udostępnione przez ${props.ownerEmail}`;
   }
 });
 

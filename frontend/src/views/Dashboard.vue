@@ -3,7 +3,7 @@ import { ref, watch, onMounted, computed } from 'vue'
 import { getUserEmail, keycloak } from "@/utils/keycloak";
 import ConfirmDialog from "@/components/dialogs/ConfirmDialog.vue";
 import ShareDialog from "@/components/dialogs/ShareDialog.vue";
-import type { MediaItemResponseDto, MediaLibraryControllerUploadMultipleBody } from "@/api/client.schemas";
+import type { MediaQueryResponseDto, MediaLibraryControllerUploadMultipleBody } from "@/api/client.schemas";
 import { getMediaLibrary } from "@/api/media-library.ts";
 import { getMediaQuery } from "@/api/media-query.ts";
 import UploadFAB from "@/components/UploadFAB.vue";
@@ -14,11 +14,11 @@ import UploadDialog from "@/components/dialogs/UploadDialog.vue";
 import PhotoPreviewDialog from "@/components/dialogs/PhotoPreviewDialog.vue";
 import {toast} from "vue-sonner";
 
-const images = ref<MediaItemResponseDto[]>([]);
+const images = ref<MediaQueryResponseDto[]>([]);
 const isLoading = ref(false);
 
 interface File {
-  id: number
+  id: string
   name: string
   info: string
   url: string
@@ -26,7 +26,7 @@ interface File {
 }
 
 interface PreviewFileItem {
-  id: number;
+  id: string;
   url: string;
   name: string;
 }
@@ -35,7 +35,7 @@ const { mediaLibraryControllerUploadMultiple,
         mediaLibraryControllerDeleteMediaItem } = getMediaLibrary();
 const { mediaQueryControllerGetMedia } = getMediaQuery();
 
-const selectedFiles = ref<Set<number>>(new Set())
+const selectedFiles = ref<Set<string>>(new Set())
 const uploadFiles = ref<FileList | null>(null)
 const searchQuery = ref('')
 const debouncedSearch = ref('')
@@ -53,7 +53,7 @@ const selectedCount = computed(() => selectedFiles.value.size);
 
 const contentPaddingTop = computed(() => hasSelection.value ? 'pt-[150px]' : 'pt-[90px]');
 
-const toggleFileSelection = (id: number, selected: boolean) => {
+const toggleFileSelection = (id: string, selected: boolean) => {
   if (selected) {
     selectedFiles.value.add(id);
   } else {
@@ -118,9 +118,9 @@ const handleUpload = async () => {
   }
 }
 
-const deleteMediaItem = async (id: number) => {
+const deleteMediaItem = async (id: string) => {
   try {
-    await mediaLibraryControllerDeleteMediaItem(String(id));
+    await mediaLibraryControllerDeleteMediaItem(id);
     images.value = images.value.filter(f => f.id !== id);
     selectedFiles.value.delete(id);
     toast.success("Usunięto plik")
@@ -147,11 +147,20 @@ const downloadFile = async (fileItem: File) => {
   }
 }
 
-const handleGridAction = (id: number, action: 'download' | 'delete' | 'share') => {
+const handleGridAction = (id: string, action: 'download' | 'delete' | 'share') => {
   switch (action) {
     case 'download':
       const fileToDownload = images.value.find(f => f.id === id);
-      if (fileToDownload) downloadFile(fileToDownload as unknown as File);
+      if (fileToDownload) {
+        const file: File = {
+          id: fileToDownload.id,
+          name: typeof fileToDownload.title === 'string' ? fileToDownload.title : fileToDownload.file.fileName,
+          info: '',
+          url: fileToDownload.file.presignedUrl,
+          owner: fileToDownload.ownerEmail
+        };
+        downloadFile(file);
+      }
       break;
     case 'delete':
       handleAction(id, 'delete');
@@ -163,7 +172,7 @@ const handleGridAction = (id: number, action: 'download' | 'delete' | 'share') =
   }
 }
 
-const handlePreviewSelected = (id: number, url: string, name: string) => {
+const handlePreviewSelected = (id: string, url: string, name: string) => {
   previewItem.value = {
     id: id,
     url: url,
@@ -172,11 +181,20 @@ const handlePreviewSelected = (id: number, url: string, name: string) => {
   showPreviewDialog.value = true;
 };
 
-const handleAction = async (fileId: number, action: string) => {
+const handleAction = async (fileId: string, action: string) => {
   switch (action) {
     case 'download':
       const fileToDownload = images.value.find(f => f.id === fileId)
-      if (fileToDownload) downloadFile(fileToDownload as unknown as File)
+      if (fileToDownload) {
+        const file: File = {
+          id: fileToDownload.id,
+          name: typeof fileToDownload.title === 'string' ? fileToDownload.title : fileToDownload.file.fileName,
+          info: '',
+          url: fileToDownload.file.presignedUrl,
+          owner: fileToDownload.ownerEmail
+        };
+        downloadFile(file);
+      }
       break
 
     case 'delete':
@@ -270,10 +288,10 @@ const handleDeleteSelected = async () => {
 
     <PhotoPreviewDialog
         :is-visible="showPreviewDialog"
-        :photo-url="previewItem?.url || 'https://translate.google.com/website?sl=en&tl=pl&hl=pl&prev=search&u=https://images.unsplash.com/photo-1762205907900-1e651d68afd2?q%3D80%26w%3D692%26auto%3Dformat%26fit%3Dcrop%26ixlib%3Drb-4.1.0%26ixid%3DM3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%253D%253D'"
+        :photo-url="previewItem?.url || ''"
         :photo-title="previewItem?.name || 'Podgląd zdjęcia'"
         @close="showPreviewDialog = false; previewItem = null"
-        @download="null"
+        @download="() => { if (previewItem) { const fileToDownload = images.value.find(f => f.id === previewItem.id); if (fileToDownload) { const file: File = { id: fileToDownload.id, name: typeof fileToDownload.title === 'string' ? fileToDownload.title : fileToDownload.file.fileName, info: '', url: fileToDownload.file.presignedUrl, owner: fileToDownload.ownerEmail }; downloadFile(file); } } }"
     />
   </div>
 </template>
