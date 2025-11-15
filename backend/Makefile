@@ -15,7 +15,7 @@ check-%:
 	@: $(if $(value $*),,$(error "$*" is not defined, use name=<value> to proceed))
 
 dev:
-	docker compose -f docker-compose.dev.yml up -d postgres minio kc-db kc
+	docker compose -f docker-compose.dev.yml up -d postgres minio kc-db kc minio-create-bucket
 
 dev-down:
 	docker compose -f docker-compose.dev.yml down
