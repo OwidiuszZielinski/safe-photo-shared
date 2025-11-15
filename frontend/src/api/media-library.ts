@@ -6,10 +6,8 @@
  * OpenAPI spec version: 1.0
  */
 import type {
-  AddTagDto,
   MediaItemResponseDto,
   MediaLibraryControllerUploadMultipleBody,
-  RemoveTagDto,
   ShareMediaItemDto,
   SharedMediaItemResponseDto,
   UpdateMediaItemDto
@@ -32,7 +30,7 @@ const mediaLibraryControllerUploadMultiple = (
 mediaLibraryControllerUploadMultipleBody.files.forEach(value => formData.append(`files`, value));
 
       return customInstance<void>(
-      {url: `/media-library/upload`, method: 'POST',
+      {url: `/media-library`, method: 'POST',
       headers: {'Content-Type': 'multipart/form-data', },
        data: formData
     },
@@ -75,34 +73,6 @@ const mediaLibraryControllerDeleteMediaItem = (
       options);
     }
   /**
- * @summary Add a tag to a media library item
- */
-const mediaLibraryControllerAddTag = (
-    id: string,
-    addTagDto: AddTagDto,
- options?: SecondParameter<typeof customInstance<MediaItemResponseDto>>,) => {
-      return customInstance<MediaItemResponseDto>(
-      {url: `/media-library/items/${id}/tags`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: addTagDto
-    },
-      options);
-    }
-  /**
- * @summary Remove a tag from a media library item
- */
-const mediaLibraryControllerRemoveTag = (
-    id: string,
-    removeTagDto: RemoveTagDto,
- options?: SecondParameter<typeof customInstance<MediaItemResponseDto>>,) => {
-      return customInstance<MediaItemResponseDto>(
-      {url: `/media-library/items/${id}/tags`, method: 'DELETE',
-      headers: {'Content-Type': 'application/json', },
-      data: removeTagDto
-    },
-      options);
-    }
-  /**
  * @summary Share a media library item with another user
  */
 const mediaLibraryControllerShareMediaItem = (
@@ -116,11 +86,9 @@ const mediaLibraryControllerShareMediaItem = (
     },
       options);
     }
-  return {mediaLibraryControllerUploadMultiple,mediaLibraryControllerGetMediaItemById,mediaLibraryControllerUpdateMediaItem,mediaLibraryControllerDeleteMediaItem,mediaLibraryControllerAddTag,mediaLibraryControllerRemoveTag,mediaLibraryControllerShareMediaItem}};
+  return {mediaLibraryControllerUploadMultiple,mediaLibraryControllerGetMediaItemById,mediaLibraryControllerUpdateMediaItem,mediaLibraryControllerDeleteMediaItem,mediaLibraryControllerShareMediaItem}};
 export type MediaLibraryControllerUploadMultipleResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMediaLibrary>['mediaLibraryControllerUploadMultiple']>>>
 export type MediaLibraryControllerGetMediaItemByIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMediaLibrary>['mediaLibraryControllerGetMediaItemById']>>>
 export type MediaLibraryControllerUpdateMediaItemResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMediaLibrary>['mediaLibraryControllerUpdateMediaItem']>>>
 export type MediaLibraryControllerDeleteMediaItemResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMediaLibrary>['mediaLibraryControllerDeleteMediaItem']>>>
-export type MediaLibraryControllerAddTagResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMediaLibrary>['mediaLibraryControllerAddTag']>>>
-export type MediaLibraryControllerRemoveTagResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMediaLibrary>['mediaLibraryControllerRemoveTag']>>>
 export type MediaLibraryControllerShareMediaItemResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMediaLibrary>['mediaLibraryControllerShareMediaItem']>>>

@@ -63,7 +63,7 @@ const toggleSelection = (id: string, selected: boolean) => {
     </div>
 
     <div v-else class="text-center py-12 text-gray-500">
-      <p>Brak plików do wyświetlenia w sekcji {{ props.title.toLowerCase() }}.</p>
+      <p>Brak plików do wyświetlenia</p>
     </div>
   </div>
 </template>

@@ -35,21 +35,11 @@ export interface UpdateMediaItemDto {
   tags?: string[];
 }
 
-export interface AddTagDto {
-  /** Tag to add to the media item */
-  tag: string;
-}
-
-export interface RemoveTagDto {
-  /** Tag to remove from the media item */
-  tag: string;
-}
-
 export interface ShareMediaItemDto {
   /** ID of the media item to share */
   mediaItemId: string;
-  /** ID of the user to share with */
-  sharedWithUserId: string;
+  /** Email of the user to share with */
+  sharedWithUserEmail: string;
   /** Optional expiration date for the share */
   expiresAt?: string;
 }
@@ -62,6 +52,39 @@ export interface SharedMediaItemResponseDto {
   expiresAt?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface FileInfoResponseDto {
+  /** File ID */
+  fileId: string;
+  /** File storage key */
+  fileKey: string;
+  /** Original file name */
+  fileName: string;
+  /** File MIME type */
+  fileMimetype: string;
+  /** File size in bytes */
+  fileSize: number;
+  /** Presigned URL for file access (valid for 15 minutes) */
+  presignedUrl: string;
+}
+
+/**
+ * Media item title
+ */
+export type MediaQueryResponseDtoTitle = { [key: string]: unknown };
+
+export interface MediaQueryResponseDto {
+  /** Media item ID */
+  id: string;
+  /** Media item title */
+  title?: MediaQueryResponseDtoTitle;
+  /** Whether the current user is the owner */
+  isOwner: boolean;
+  /** Email of the media item owner */
+  ownerEmail: string;
+  /** File information with presigned URL */
+  file: FileInfoResponseDto;
 }
 
 export type MediaLibraryControllerUploadMultipleBody = {

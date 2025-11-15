@@ -5,6 +5,10 @@
  * The Strange Drive API
  * OpenAPI spec version: 1.0
  */
+import type {
+  MediaQueryResponseDto
+} from './client.schemas';
+
 import { customInstance } from '../utils/axios/mutator';
 
 
@@ -13,13 +17,56 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
   export const getMediaQuery = () => {
+/**
+ * Returns both owned media items and media items shared with the user. Includes presigned URLs valid for 15 minutes.
+ * @summary Get all media items accessible by the current user
+ */
 const mediaQueryControllerGetMedia = (
     
- options?: SecondParameter<typeof customInstance<void>>,) => {
-      return customInstance<void>(
+ options?: SecondParameter<typeof customInstance<MediaQueryResponseDto[]>>,) => {
+      return customInstance<MediaQueryResponseDto[]>(
       {url: `/media-query`, method: 'GET'
     },
       options);
     }
-  return {mediaQueryControllerGetMedia}};
+  /**
+ * Returns only media items that the current user owns. Includes presigned URLs valid for 15 minutes.
+ * @summary Get all media items owned by the current user
+ */
+const mediaQueryControllerGetMyMedia = (
+    
+ options?: SecondParameter<typeof customInstance<MediaQueryResponseDto[]>>,) => {
+      return customInstance<MediaQueryResponseDto[]>(
+      {url: `/media-query/my-media`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Returns only media items that other users have shared with the current user. Includes presigned URLs valid for 15 minutes.
+ * @summary Get all media items shared with the current user
+ */
+const mediaQueryControllerGetSharedWithMe = (
+    
+ options?: SecondParameter<typeof customInstance<MediaQueryResponseDto[]>>,) => {
+      return customInstance<MediaQueryResponseDto[]>(
+      {url: `/media-query/shared-with-me`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Returns only media items that the current user has shared with others. Includes presigned URLs valid for 15 minutes.
+ * @summary Get all media items shared by the current user
+ */
+const mediaQueryControllerGetSharedByMe = (
+    
+ options?: SecondParameter<typeof customInstance<MediaQueryResponseDto[]>>,) => {
+      return customInstance<MediaQueryResponseDto[]>(
+      {url: `/media-query/shared-by-me`, method: 'GET'
+    },
+      options);
+    }
+  return {mediaQueryControllerGetMedia: mediaQueryControllerGetMedia,mediaQueryControllerGetMyMedia,mediaQueryControllerGetSharedWithMe,mediaQueryControllerGetSharedByMe}};
 export type MediaQueryControllerGetMediaResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMediaQuery>['mediaQueryControllerGetMedia']>>>
+export type MediaQueryControllerGetMyMediaResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMediaQuery>['mediaQueryControllerGetMyMedia']>>>
+export type MediaQueryControllerGetSharedWithMeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMediaQuery>['mediaQueryControllerGetSharedWithMe']>>>
+export type MediaQueryControllerGetSharedByMeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMediaQuery>['mediaQueryControllerGetSharedByMe']>>>

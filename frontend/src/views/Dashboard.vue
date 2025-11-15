@@ -13,9 +13,15 @@ import MediaGrid from "@/components/MediaGrid.vue";
 import UploadDialog from "@/components/dialogs/UploadDialog.vue";
 import PhotoPreviewDialog from "@/components/dialogs/PhotoPreviewDialog.vue";
 import {toast} from "vue-sonner";
+import {Separator} from "@/components/ui/separator";
 
-const images = ref<MediaQueryResponseDto[]>([]);
-const isLoading = ref(false);
+const myImages = ref<MediaQueryResponseDto[]>([]);
+const imagesSharedWithMe = ref<MediaQueryResponseDto[]>([]);
+const imagesSharedByMe = ref<MediaQueryResponseDto[]>([]);
+
+const isMyImagesLoading = ref(false);
+const isImagesSharedWithMeLoading = ref(false);
+const isImagesSharedByMeLoading = ref(false);
 
 interface File {
   id: string
@@ -33,7 +39,9 @@ interface PreviewFileItem {
 
 const { mediaLibraryControllerUploadMultiple,
         mediaLibraryControllerDeleteMediaItem } = getMediaLibrary();
-const { mediaQueryControllerGetMedia } = getMediaQuery();
+const { mediaQueryControllerGetMyMedia,
+        mediaQueryControllerGetSharedWithMe,
+        mediaQueryControllerGetSharedByMe} = getMediaQuery();
 
 const selectedFiles = ref<Set<string>>(new Set())
 const uploadFiles = ref<FileList | null>(null)
@@ -77,19 +85,43 @@ watch(searchQuery, (value) => {
   }, 300)
 })
 
-const fetchMediaItems = async () => {
-  isLoading.value = true;
+const fetchMyMediaItems = async () => {
+  isMyImagesLoading.value = true;
   try {
-    images.value = await mediaQueryControllerGetMedia();
+    myImages.value = await mediaQueryControllerGetMyMedia();
   } catch (error) {
     console.error('Failed to fetch media:', error);
   } finally {
-    isLoading.value = false;
+    isMyImagesLoading.value = false;
+  }
+};
+
+const fetchMediaItemsSharedWithMe = async () => {
+  isImagesSharedWithMeLoading.value = true;
+  try {
+    imagesSharedWithMe.value = await mediaQueryControllerGetSharedWithMe();
+  } catch (error) {
+    console.error('Failed to fetch media:', error);
+  } finally {
+    isImagesSharedWithMeLoading.value = false;
+  }
+};
+
+const fetchMediaItemsSharedByMe = async () => {
+  isImagesSharedByMeLoading.value = true;
+  try {
+    imagesSharedByMe.value = await mediaQueryControllerGetSharedByMe();
+  } catch (error) {
+    console.error('Failed to fetch media:', error);
+  } finally {
+    isImagesSharedByMeLoading.value = false;
   }
 };
 
 onMounted(() => {
-  fetchMediaItems();
+  fetchMyMediaItems();
+  fetchMediaItemsSharedWithMe();
+  fetchMediaItemsSharedByMe();
 });
 
 const handleUpload = async () => {
@@ -106,7 +138,7 @@ const handleUpload = async () => {
     toast.success("Zapisano plik/i")
     showUploadDialog.value = false
     uploadFiles.value = null
-    await fetchMediaItems();
+    await fetchMyMediaItems();
 
     const fileInput = document.getElementById('file-upload') as HTMLInputElement
     if (fileInput) {
@@ -253,12 +285,40 @@ const handleDeleteSelected = async () => {
         @open-share-dialog="handleShareSelected"
     />
 
-    <div :class="['px-6 pb-6 transition-all duration-500', contentPaddingTop]">
+    <div class="flex flex-col gap-5" :class="['px-6 pb-6 transition-all duration-500', contentPaddingTop]">
       <MediaGrid
-          :files="images"
+          :files="myImages"
           :selected-file-ids="selectedFiles"
           title="Moje zdjęcia"
-          :is-loading="isLoading"
+          :is-loading="isImagesSharedByMeLoading"
+          @select="toggleFileSelection"
+          @download="handleGridAction($event, 'download')"
+          @delete="handleGridAction($event, 'delete')"
+          @share="handleGridAction($event, 'share')"
+          @preview="handlePreviewSelected"
+      />
+
+      <Separator />
+
+      <MediaGrid
+          :files="imagesSharedWithMe"
+          :selected-file-ids="selectedFiles"
+          title="Zdjęcia udostępnione dla mnie"
+          :is-loading="isImagesSharedWithMeLoading"
+          @select="toggleFileSelection"
+          @download="handleGridAction($event, 'download')"
+          @delete="handleGridAction($event, 'delete')"
+          @share="handleGridAction($event, 'share')"
+          @preview="handlePreviewSelected"
+      />
+
+      <Separator />
+
+      <MediaGrid
+          :files="imagesSharedByMe"
+          :selected-file-ids="selectedFiles"
+          title="Zdjęcia udostępnione przeze mnie"
+          :is-loading="isImagesSharedByMeLoading"
           @select="toggleFileSelection"
           @download="handleGridAction($event, 'download')"
           @delete="handleGridAction($event, 'delete')"
