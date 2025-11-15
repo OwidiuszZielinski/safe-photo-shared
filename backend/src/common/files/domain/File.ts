@@ -30,8 +30,8 @@ export type File<
 > = {
   id: string;
   name: string;
-  ownerId: string;
   mimetype: string;
+  ownerId: string;
   size: number;
   key: string;
   fileMetadata: FileMetadata;

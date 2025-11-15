@@ -72,6 +72,13 @@ export class InMemoryObjectStorage implements ObjectStorage {
     }
   }
 
+  public async getPresignedUrl(
+    key: string,
+    expiresIn?: number,
+  ): Promise<string> {
+    return 'https://mock';
+  }
+
   private computeEtag(buffer: Buffer): string {
     return createHash('md5').update(buffer).digest('hex');
   }
