@@ -2,10 +2,12 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { Logger } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import helmet from 'helmet';
 
 async function bootstrap() {
   const logger = new Logger('boot');
   const app = await NestFactory.create(AppModule);
+  app.use(helmet());
 
   const config = new DocumentBuilder()
     .setTitle('Strange Drive')

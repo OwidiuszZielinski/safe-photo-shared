@@ -22,7 +22,8 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
     "paths": {
-      "@iam/*": ["src/iam/*"]
+      "@iam/*": ["src/iam/*"],
+      "@common/*": ["src/common/*"]
     }
   }
 }

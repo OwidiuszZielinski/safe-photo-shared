@@ -31,7 +31,6 @@ export class InMemorySSOClient implements SSOClient {
       }
       const payload = parts[1];
       const decoded = Buffer.from(payload, 'base64url').toString('utf-8');
-      console.log(decoded);
 
       return JSON.parse(decoded);
     } catch (error) {

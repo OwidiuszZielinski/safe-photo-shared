@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { SSOClient } from '@iam/application/ports/SSOClient';
 import { KeycloakSSOClient } from '@iam/infrastructure/sso/keycloak/KeycloakSSOClient';
@@ -30,4 +30,5 @@ import { IamController } from './controller/Iam.controller';
   ],
   exports: [SSOClient, JwtGuard],
 })
+@Global()
 export class IamModule {}
