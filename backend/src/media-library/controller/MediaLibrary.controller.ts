@@ -132,10 +132,10 @@ export class MediaLibraryController {
   @ApiResponse({ status: 404, description: 'Media item not found' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async deleteMediaItem(
-    @Request() req,
+    @KCUser() user: User,
     @Param('id') id: string,
   ): Promise<void> {
-    await this.mediaLibraryService.deleteMediaItem(id, req.user.id);
+    await this.mediaLibraryService.deleteMediaItem(id, user);
   }
 
   @Post('items/:id/share')
