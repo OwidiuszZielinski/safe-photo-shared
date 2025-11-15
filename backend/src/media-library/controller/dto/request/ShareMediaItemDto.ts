@@ -15,12 +15,4 @@ export class ShareMediaItemDto {
   })
   @IsEmail()
   sharedWithUserEmail: string;
-
-  @ApiPropertyOptional({
-    description: 'Optional expiration date for the share',
-    example: '2025-12-31T23:59:59Z',
-  })
-  @IsDateString()
-  @IsOptional()
-  expiresAt?: string;
 }

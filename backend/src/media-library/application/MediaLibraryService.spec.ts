@@ -209,32 +209,24 @@ describe('MediaLibraryService', () => {
     it('should share a media item with another user', async () => {
       const item = await service.uploadAndCreate(mockUser, mockFile);
 
-      const result = await service.shareMediaItem(mockUser, item.id, {
-        sharedWithUserEmail: mockSharedWithUser.email,
-      });
+      const result = await service.shareMediaItem(
+        mockUser,
+        item.id,
+        mockSharedWithUser.email,
+      );
 
       expect(result).toBeDefined();
       expect(result.mediaItemId).toBe(item.id);
       expect(result.sharedWithUserId).toBe(mockSharedWithUser.id);
     });
 
-    it('should share a media item with expiration date', async () => {
-      const item = await service.uploadAndCreate(mockUser, mockFile);
-      const expiresAt = new Date(Date.now() + 86400000); // 1 day from now
-
-      const result = await service.shareMediaItem(mockUser, item.id, {
-        sharedWithUserEmail: mockSharedWithUser.email,
-        expiresAt,
-      });
-
-      expect(result.expiresAt).toEqual(expiresAt);
-    });
-
     it('should throw not found error when media item does not exist', async () => {
       await expect(
-        service.shareMediaItem(mockUser, 'non-existent-id', {
-          sharedWithUserEmail: mockSharedWithUser.email,
-        }),
+        service.shareMediaItem(
+          mockUser,
+          'non-existent-id',
+          mockSharedWithUser.email,
+        ),
       ).rejects.toThrow(ErrorMessages.MediaItemNotFound);
     });
 
@@ -243,9 +235,7 @@ describe('MediaLibraryService', () => {
       const otherUser = { ...mockSharedWithUser };
 
       await expect(
-        service.shareMediaItem(otherUser, item.id, {
-          sharedWithUserEmail: mockUser.email,
-        }),
+        service.shareMediaItem(otherUser, item.id, mockUser.email),
       ).rejects.toThrow(ErrorMessages.MediaItemNotOwner);
     });
 
@@ -253,23 +243,17 @@ describe('MediaLibraryService', () => {
       const item = await service.uploadAndCreate(mockUser, mockFile);
 
       await expect(
-        service.shareMediaItem(mockUser, item.id, {
-          sharedWithUserEmail: 'nonexistent@example.com',
-        }),
+        service.shareMediaItem(mockUser, item.id, 'nonexistent@example.com'),
       ).rejects.toThrow(ErrorMessages.UserNotFound);
     });
 
     it('should throw invalid error when item is already shared with user', async () => {
       const item = await service.uploadAndCreate(mockUser, mockFile);
 
-      await service.shareMediaItem(mockUser, item.id, {
-        sharedWithUserEmail: mockSharedWithUser.email,
-      });
+      await service.shareMediaItem(mockUser, item.id, mockSharedWithUser.email);
 
       await expect(
-        service.shareMediaItem(mockUser, item.id, {
-          sharedWithUserEmail: mockSharedWithUser.email,
-        }),
+        service.shareMediaItem(mockUser, item.id, mockSharedWithUser.email),
       ).rejects.toThrow(ErrorMessages.MediaItemAlreadyShared);
     });
   });

@@ -59,9 +59,6 @@ export class MediaQueryService {
       .leftJoin('media.file', 'file')
       .where('media.userId = :userId', { userId })
       .andWhere('media.status = :status', { status: MediaItemStatus.ACTIVE })
-      .andWhere('(shared.expiresAt IS NULL OR shared.expiresAt > :now)', {
-        now: new Date(),
-      })
       .select([
         'media.id as id',
         'media.title as title',
@@ -113,9 +110,6 @@ export class MediaQueryService {
       .leftJoin('media.file', 'file')
       .where('shared.sharedWithUserId = :userId', { userId })
       .andWhere('media.status = :status', { status: MediaItemStatus.ACTIVE })
-      .andWhere('(shared.expiresAt IS NULL OR shared.expiresAt > :now)', {
-        now: new Date(),
-      })
       .select([
         'media.id as id',
         'media.title as title',

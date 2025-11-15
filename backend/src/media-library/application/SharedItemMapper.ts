@@ -14,7 +14,6 @@ export class SharedItemMapper {
       mediaItemId: entity.mediaItemId,
       ownerId: entity.ownerId,
       sharedWithUserId: entity.sharedWithUserId,
-      expiresAt: entity.expiresAt,
       mediaItem: entity.mediaItem
         ? this.mediaItemMapper.toDomain(entity.mediaItem)
         : undefined,
@@ -35,7 +34,6 @@ export class SharedItemMapper {
     entity.mediaItemId = domain.mediaItemId;
     entity.ownerId = domain.ownerId;
     entity.sharedWithUserId = domain.sharedWithUserId;
-    entity.expiresAt = domain.expiresAt;
     entity.timestamps = {
       createdAt: domain.timestamps.createdAt,
       updatedAt: domain.timestamps.updatedAt,

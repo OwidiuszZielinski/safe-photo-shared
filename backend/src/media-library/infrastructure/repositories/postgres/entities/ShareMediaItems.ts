@@ -22,9 +22,6 @@ export class SharedMediaItemEntity {
   @Column('uuid')
   sharedWithUserId: string;
 
-  @Column({ type: 'timestamp', nullable: true })
-  expiresAt?: Date;
-
   @ManyToOne(() => MediaLibraryItemEntity)
   @JoinColumn({ name: 'mediaItemId' })
   mediaItem?: MediaLibraryItemEntity;

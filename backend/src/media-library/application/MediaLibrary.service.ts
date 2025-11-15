@@ -72,17 +72,13 @@ export class MediaLibraryService {
   async shareMediaItem(
     user: User,
     itemId: string,
-    data: {
-      sharedWithUserEmail: string;
-      expiresAt?: Date;
-    },
+    sharedWithUserEmail: string,
   ): Promise<SharedMediaItem> {
     const mediaItem = await this.findMediaItemById(itemId);
     this.assertOwnership(mediaItem, user);
 
-    const sharedWithUser = await this.userRepository.findByEmail(
-      data.sharedWithUserEmail,
-    );
+    const sharedWithUser =
+      await this.userRepository.findByEmail(sharedWithUserEmail);
 
     if (!sharedWithUser) {
       throw Errors.notFound(ErrorMessages.UserNotFound);
@@ -101,7 +97,6 @@ export class MediaLibraryService {
     const sharedItem = SharedMediaItem.create(user, {
       mediaItemId: itemId,
       sharedWithUserId: sharedWithUser.id,
-      expiresAt: data.expiresAt,
     });
 
     return await this.sharedItemRepository.save(sharedItem);

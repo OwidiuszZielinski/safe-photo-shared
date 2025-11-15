@@ -12,7 +12,6 @@ export type SharedMediaItemData = {
   mediaItemId: string;
   ownerId: string;
   sharedWithUserId: string;
-  expiresAt?: Date;
   mediaItem?: MediaLibraryItem;
   timestamps: TimestampsData;
 };
@@ -20,7 +19,6 @@ export type SharedMediaItemData = {
 export type CreateSharedMediaItemData = {
   mediaItemId: string;
   sharedWithUserId: string;
-  expiresAt?: Date;
 };
 
 export class SharedMediaItem {
@@ -28,7 +26,6 @@ export class SharedMediaItem {
   readonly mediaItemId: string;
   readonly ownerId: string;
   readonly sharedWithUserId: string;
-  expiresAt?: Date;
   readonly mediaItem?: MediaLibraryItem;
   readonly timestamps: TimestampsData;
 
@@ -37,7 +34,6 @@ export class SharedMediaItem {
     this.mediaItemId = data.mediaItemId;
     this.ownerId = data.ownerId;
     this.sharedWithUserId = data.sharedWithUserId;
-    this.expiresAt = data.expiresAt;
     this.mediaItem = data.mediaItem;
     this.timestamps = data.timestamps;
   }
@@ -48,27 +44,8 @@ export class SharedMediaItem {
       mediaItemId: data.mediaItemId,
       ownerId: user.id,
       sharedWithUserId: data.sharedWithUserId,
-      expiresAt: data.expiresAt,
       timestamps: Timestamps.create(),
     });
-  }
-
-  isExpired(): boolean {
-    if (!this.expiresAt) {
-      return false;
-    }
-    return new Date() > this.expiresAt;
-  }
-
-  extendExpiration(newExpiresAt: Date): void {
-    if (newExpiresAt <= new Date()) {
-      throw Errors.invalid(ErrorMessages.ExpirationDateNotInFuture);
-    }
-    this.expiresAt = newExpiresAt;
-  }
-
-  removeExpiration(): void {
-    this.expiresAt = undefined;
   }
 
   isSharedWith(userId: string): boolean {
@@ -80,9 +57,6 @@ export class SharedMediaItem {
   }
 
   canBeAccessedBy(userId: string): boolean {
-    if (this.isExpired()) {
-      return false;
-    }
     return this.isOwnedBy(userId) || this.isSharedWith(userId);
   }
 
@@ -92,7 +66,6 @@ export class SharedMediaItem {
       mediaItemId: this.mediaItemId,
       ownerId: this.ownerId,
       sharedWithUserId: this.sharedWithUserId,
-      expiresAt: this.expiresAt,
       mediaItem: this.mediaItem,
       timestamps: this.timestamps,
     };
