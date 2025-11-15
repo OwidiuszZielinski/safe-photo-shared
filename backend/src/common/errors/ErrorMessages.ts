@@ -11,4 +11,5 @@ export enum ErrorMessages {
   ExpirationDateNotInFuture = 'ExpirationDateNotInFuture',
   MediaItemNotOwner = 'MediaItemNotOwner',
   FileNotTheOwner = 'FileNotTheOwner',
+  UserNotFound = 'UserNotFound',
 }

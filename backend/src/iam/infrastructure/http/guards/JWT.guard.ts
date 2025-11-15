@@ -1,4 +1,5 @@
 import { SSOClient } from '@iam/application/ports/SSOClient';
+import { UserRepository } from '@iam/application/ports/UserRepository.port';
 import {
   CanActivate,
   ExecutionContext,
@@ -9,13 +10,20 @@ import { Request } from 'express';
 
 @Injectable()
 export class JwtGuard implements CanActivate {
-  constructor(private readonly ssoClient: SSOClient) {}
+  constructor(
+    private readonly ssoClient: SSOClient,
+    private readonly userRepo: UserRepository,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
     const token = this.getToken(request);
 
-    request.user = await this.authorize(token);
+    const user = await this.authorize(token);
+
+    await this.userRepo.upsert(user);
+
+    request.user = user;
     return true;
   }
 

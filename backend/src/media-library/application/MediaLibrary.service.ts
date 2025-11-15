@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
   MediaLibraryItem,
-  CreateMediaLibraryItemData,
   UpdateMediaLibraryItemData,
 } from '../domain/MediaLibraryItem';
 import {
@@ -13,13 +12,14 @@ import { MediaLibraryItemRepository } from './ports/MediaItemRepository.port';
 import { SharedMediaItemRepository } from './ports/SharedItemRepository.port';
 import { User } from '@iam/domain/User';
 import { FileService } from '@common/files/application/File.service';
-import { userInfo } from 'os';
+import { UserRepository } from '@iam/application/ports/UserRepository.port';
 
 @Injectable()
 export class MediaLibraryService {
   constructor(
     private readonly mediaItemRepository: MediaLibraryItemRepository,
     private readonly sharedItemRepository: SharedMediaItemRepository,
+    private readonly userRepository: UserRepository,
     private readonly files: FileService,
   ) {}
 
@@ -43,16 +43,8 @@ export class MediaLibraryService {
     user: User,
     id: string,
   ): Promise<MediaLibraryItem | null> {
-    const mediaItem = await this.mediaItemRepository.findById(id);
-
-    if (!mediaItem) {
-      throw Errors.notFound(ErrorMessages.MediaItemNotFound);
-    }
-
-    if (mediaItem.userId !== user.id) {
-      throw Errors.forbidden(ErrorMessages.MediaItemNotOwner);
-    }
-
+    const mediaItem = await this.findMediaItemById(id);
+    this.assertOwnership(mediaItem, user);
     return mediaItem;
   }
 
@@ -61,30 +53,16 @@ export class MediaLibraryService {
     user: User,
     data: UpdateMediaLibraryItemData,
   ): Promise<MediaLibraryItem> {
-    const mediaItem = await this.mediaItemRepository.findById(id);
-
-    if (!mediaItem) {
-      throw Errors.notFound(ErrorMessages.MediaItemNotFound);
-    }
-
-    if (mediaItem.userId !== user.id) {
-      throw Errors.forbidden(ErrorMessages.MediaItemNotOwner);
-    }
+    const mediaItem = await this.findMediaItemById(id);
+    this.assertOwnership(mediaItem, user);
 
     mediaItem.update(data);
     return await this.mediaItemRepository.save(mediaItem);
   }
 
   async deleteMediaItem(id: string, user: User): Promise<MediaLibraryItem> {
-    const mediaItem = await this.mediaItemRepository.findById(id);
-
-    if (!mediaItem) {
-      throw Errors.notFound(ErrorMessages.MediaItemNotFound);
-    }
-
-    if (mediaItem.userId !== user.id) {
-      throw Errors.forbidden(ErrorMessages.MediaItemNotOwner);
-    }
+    const mediaItem = await this.findMediaItemById(id);
+    this.assertOwnership(mediaItem, user);
 
     mediaItem.delete();
     return await this.mediaItemRepository.save(mediaItem);
@@ -95,15 +73,8 @@ export class MediaLibraryService {
     user: User,
     tag: string,
   ): Promise<MediaLibraryItem> {
-    const mediaItem = await this.mediaItemRepository.findById(id);
-
-    if (!mediaItem) {
-      throw Errors.notFound(ErrorMessages.MediaItemNotFound);
-    }
-
-    if (mediaItem.userId !== user.id) {
-      throw Errors.forbidden(ErrorMessages.MediaItemNotOwner);
-    }
+    const mediaItem = await this.findMediaItemById(id);
+    this.assertOwnership(mediaItem, user);
 
     mediaItem.addTag(tag);
     return await this.mediaItemRepository.save(mediaItem);
@@ -114,15 +85,8 @@ export class MediaLibraryService {
     user: User,
     tag: string,
   ): Promise<MediaLibraryItem> {
-    const mediaItem = await this.mediaItemRepository.findById(id);
-
-    if (!mediaItem) {
-      throw Errors.notFound(ErrorMessages.MediaItemNotFound);
-    }
-
-    if (mediaItem.userId !== user.id) {
-      throw Errors.forbidden(ErrorMessages.MediaItemNotOwner);
-    }
+    const mediaItem = await this.findMediaItemById(id);
+    this.assertOwnership(mediaItem, user);
 
     mediaItem.removeTag(tag);
     return await this.mediaItemRepository.save(mediaItem);
@@ -130,29 +94,55 @@ export class MediaLibraryService {
 
   async shareMediaItem(
     user: User,
-    data: CreateSharedMediaItemData,
+    itemId: string,
+    data: {
+      sharedWithUserEmail: string;
+      expiresAt?: Date;
+    },
   ): Promise<SharedMediaItem> {
-    const mediaItem = await this.mediaItemRepository.findById(data.mediaItemId);
+    const mediaItem = await this.findMediaItemById(itemId);
+    this.assertOwnership(mediaItem, user);
 
-    if (!mediaItem) {
-      throw Errors.notFound(ErrorMessages.MediaItemNotFound);
-    }
+    const sharedWithUser = await this.userRepository.findByEmail(
+      data.sharedWithUserEmail,
+    );
 
-    if (mediaItem.userId !== user.id) {
-      throw Errors.forbidden(ErrorMessages.MediaItemNotOwner);
+    if (!sharedWithUser) {
+      throw Errors.notFound(ErrorMessages.UserNotFound);
     }
 
     const existing =
       await this.sharedItemRepository.findByMediaItemIdAndSharedWithUserId(
-        data.mediaItemId,
-        data.sharedWithUserId,
+        itemId,
+        sharedWithUser.id,
       );
 
     if (existing) {
       throw Errors.invalid(ErrorMessages.MediaItemAlreadyShared);
     }
 
-    const sharedItem = SharedMediaItem.create(user, data);
+    const sharedItem = SharedMediaItem.create(user, {
+      mediaItemId: itemId,
+      sharedWithUserId: sharedWithUser.id,
+      expiresAt: data.expiresAt,
+    });
+
     return await this.sharedItemRepository.save(sharedItem);
+  }
+
+  private async findMediaItemById(id: string): Promise<MediaLibraryItem> {
+    const mediaItem = await this.mediaItemRepository.findById(id);
+
+    if (!mediaItem) {
+      throw Errors.notFound(ErrorMessages.MediaItemNotFound);
+    }
+
+    return mediaItem;
+  }
+
+  private assertOwnership(mediaItem: MediaLibraryItem, user: User): void {
+    if (mediaItem.userId !== user.id) {
+      throw Errors.forbidden(ErrorMessages.MediaItemNotOwner);
+    }
   }
 }
