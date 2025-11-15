@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  MediaItemStatus,
   MediaLibraryItem,
   UpdateMediaLibraryItemData,
 } from '../domain/MediaLibraryItem';
@@ -68,30 +69,6 @@ export class MediaLibraryService {
     return await this.mediaItemRepository.save(mediaItem);
   }
 
-  async addTagToMediaItem(
-    id: string,
-    user: User,
-    tag: string,
-  ): Promise<MediaLibraryItem> {
-    const mediaItem = await this.findMediaItemById(id);
-    this.assertOwnership(mediaItem, user);
-
-    mediaItem.addTag(tag);
-    return await this.mediaItemRepository.save(mediaItem);
-  }
-
-  async removeTagFromMediaItem(
-    id: string,
-    user: User,
-    tag: string,
-  ): Promise<MediaLibraryItem> {
-    const mediaItem = await this.findMediaItemById(id);
-    this.assertOwnership(mediaItem, user);
-
-    mediaItem.removeTag(tag);
-    return await this.mediaItemRepository.save(mediaItem);
-  }
-
   async shareMediaItem(
     user: User,
     itemId: string,
@@ -133,7 +110,7 @@ export class MediaLibraryService {
   private async findMediaItemById(id: string): Promise<MediaLibraryItem> {
     const mediaItem = await this.mediaItemRepository.findById(id);
 
-    if (!mediaItem) {
+    if (!mediaItem || mediaItem.status !== MediaItemStatus.ACTIVE) {
       throw Errors.notFound(ErrorMessages.MediaItemNotFound);
     }
 
