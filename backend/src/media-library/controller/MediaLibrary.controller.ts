@@ -8,7 +8,6 @@ import {
   Body,
   Param,
   UseGuards,
-  Request,
   HttpCode,
   HttpStatus,
   BadRequestException,
@@ -41,7 +40,7 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB
 export class MediaLibraryController {
   constructor(private readonly mediaLibraryService: MediaLibraryService) {}
 
-  @Post('upload')
+  @Post()
   @FileUploadInterceptor({ maxSize: MAX_FILE_BYTES, multiple: true })
   @ApiOperation({ description: 'Upload one or more files' })
   @ApiConsumes('multipart/form-data')
