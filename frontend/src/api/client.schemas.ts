@@ -5,3 +5,66 @@
  * The Strange Drive API
  * OpenAPI spec version: 1.0
  */
+export type MediaItemResponseDtoStatus = typeof MediaItemResponseDtoStatus[keyof typeof MediaItemResponseDtoStatus];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const MediaItemResponseDtoStatus = {
+  active: 'active',
+  deleted: 'deleted',
+} as const;
+
+export interface MediaItemResponseDto {
+  id: string;
+  fileId: string;
+  userId: string;
+  title?: string;
+  description?: string;
+  tags?: string[];
+  status: MediaItemResponseDtoStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpdateMediaItemDto {
+  /** Title of the media item */
+  title?: string;
+  /** Description of the media item */
+  description?: string;
+  /** Tags for organizing media items */
+  tags?: string[];
+}
+
+export interface AddTagDto {
+  /** Tag to add to the media item */
+  tag: string;
+}
+
+export interface RemoveTagDto {
+  /** Tag to remove from the media item */
+  tag: string;
+}
+
+export interface ShareMediaItemDto {
+  /** ID of the media item to share */
+  mediaItemId: string;
+  /** ID of the user to share with */
+  sharedWithUserId: string;
+  /** Optional expiration date for the share */
+  expiresAt?: string;
+}
+
+export interface SharedMediaItemResponseDto {
+  id: string;
+  mediaItemId: string;
+  ownerId: string;
+  sharedWithUserId: string;
+  expiresAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type MediaLibraryControllerUploadMultipleBody = {
+  files: Blob[];
+};
+

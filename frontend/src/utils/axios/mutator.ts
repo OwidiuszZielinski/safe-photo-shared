@@ -1,4 +1,7 @@
-import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
+import axios, {
+    type AxiosInstance,
+    type AxiosRequestConfig,
+} from 'axios';
 import { keycloak } from "@/utils/keycloak";
 
 export const AXIOS_INSTANCE: AxiosInstance = axios.create({

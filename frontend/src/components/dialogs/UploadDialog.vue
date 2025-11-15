@@ -1,36 +1,40 @@
 <script setup lang="ts">
-import { ref, defineProps, defineEmits } from 'vue';
-import { X, Upload } from 'lucide-vue-next';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { X, Upload } from "lucide-vue-next";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { computed } from "vue";
+
+interface File {
+  name: string;
+  size: number;
+}
 
 const props = defineProps<{
   isVisible: boolean;
+  uploadFiles: FileList | null;
 }>();
 
-const emit = defineEmits(['confirm', 'cancel']);
+const emit = defineEmits<{
+  (e: 'fileSelect', files: FileList | null): void;
+  (e: 'upload'): void;
+  (e: 'close'): void;
+}>();
 
-const uploadFiles = ref<FileList | null>(null);
+const uploadFileArray = computed<File[]>(() =>
+    props.uploadFiles ? Array.from(props.uploadFiles) : []
+);
 
 const handleFileSelect = (event: Event) => {
   const target = event.target as HTMLInputElement;
-  uploadFiles.value = target.files;
+  emit('fileSelect', target.files);
 };
 
-const handleUpload = () => {
-  if (uploadFiles.value && uploadFiles.value.length > 0) {
-    emit('confirm', uploadFiles.value);
-    resetAndCancel();
-  }
+const handleUploadClick = () => {
+  emit('upload');
 };
 
-const resetAndCancel = () => {
-  uploadFiles.value = null;
-  const fileInput = document.getElementById('file-upload') as HTMLInputElement;
-  if (fileInput) {
-    fileInput.value = '';
-  }
-  emit('cancel');
+const handleCloseClick = () => {
+  emit('close');
 };
 </script>
 
@@ -38,18 +42,18 @@ const resetAndCancel = () => {
   <div
       v-if="isVisible"
       class="fixed inset-0 bg-black/50 bg-opacity-50 flex items-center justify-center z-50"
-      @click.self="resetAndCancel"
+      @click.self="handleCloseClick"
   >
     <Card class="w-full max-w-md mx-4">
       <CardHeader>
         <div class="flex items-center justify-between">
           <CardTitle>Dodaj zdjęcia</CardTitle>
-          <Button variant="ghost" size="icon" @click="resetAndCancel">
+          <Button variant="ghost" size="icon" @click="handleCloseClick">
             <X class="h-4 w-4" />
           </Button>
         </div>
         <CardDescription>
-          Wybierz zdjęcia, które chcesz dodać
+          Wybierz pliki, które chcesz dodać
         </CardDescription>
       </CardHeader>
       <CardContent class="space-y-4">
@@ -70,20 +74,23 @@ const resetAndCancel = () => {
           </p>
         </div>
 
-        <div v-if="uploadFiles && uploadFiles.length > 0" class="bg-gray-50 p-3 rounded-md">
+        <div v-if="uploadFileArray.length > 0" class="bg-gray-50 p-3 rounded-md max-h-40 overflow-y-auto">
           <p class="text-sm font-medium mb-2">Wybrane pliki:</p>
           <ul class="text-sm text-gray-600 space-y-1">
-            <li v-for="(file, index) in Array.from(uploadFiles)" :key="index">
+            <li v-for="(file, index) in uploadFileArray" :key="index">
               • {{ file.name }} ({{ (file.size / 1024 / 1024).toFixed(2) }} MB)
             </li>
           </ul>
         </div>
 
         <div class="flex justify-end gap-2">
-          <Button variant="outline" @click="resetAndCancel">
+          <Button variant="outline" @click="handleCloseClick">
             Anuluj
           </Button>
-          <Button @click="handleUpload" :disabled="!uploadFiles || uploadFiles.length === 0">
+          <Button
+              @click="handleUploadClick"
+              :disabled="!uploadFiles || uploadFiles.length === 0"
+          >
             <Upload class="mr-2 h-4 w-4" />
             Dodaj
           </Button>

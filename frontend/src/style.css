@@ -120,4 +120,21 @@
   body {
     @apply bg-background text-foreground;
   }
+
+    .slide-down-enter-active,
+    .slide-down-leave-active {
+        transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
+    }
+
+    .slide-down-enter-from,
+    .slide-down-leave-to {
+        opacity: 0;
+        transform: translateY(-100%);
+    }
+
+    .slide-down-enter-to,
+    .slide-down-leave-from {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
